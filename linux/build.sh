@@ -63,6 +63,10 @@ DEB_VERSION="$(dpkg-parsechangelog --show-field Version --file linux/debian/chan
 DEB_VERSION_UPSTREAM="$(echo "$DEB_VERSION" | sed -e 's/-[^-]*$//')"
 KVER=$(echo "$DEB_VERSION" | sed 's/\([0-9]\+\.[0-9]\+\).*/\1/')
 
+# The upstream kernel version can contain the tilda which is an illegal git
+# branch name, so we replace it with a minus
+DEB_VERSION_UPSTREAM_GITVER=$(echo "$DEB_VERSION_UPSTREAM" | sed 's/~/-/g')
+
 # source.mnt.re is frequently DDoSed by crawlers, so we maintain a backup of
 # the same repository at salsa.debian.org and use it for Debian stable
 case $BASESUITE in
@@ -77,13 +81,13 @@ esac
 # We pipe the found branch names together with the version we are interested
 # in to grep and let it output one line before the match.
 #
-# If we get two lines: the two lines are the $DEB_VERSION_UPSTREAM inserted by
-# us and the branch with the version that sorts before that.
+# If we get two lines: the two lines are the $DEB_VERSION_UPSTREAM_GITVER
+# inserted by us and the branch with the version that sorts before that.
 #
 # If we get three lines: lines two and three will be equal to
-# $DEB_VERSION_UPSTREAM. One of them will be the $DEB_VERSION_UPSTREAM we
-# inserted the other will be an existing branch. The first line will be the
-# version that sorts before ours.
+# $DEB_VERSION_UPSTREAM_GITVER. One of them will be the
+# $DEB_VERSION_UPSTREAM_GITVER we inserted the other will be an existing
+# branch. The first line will be the version that sorts before ours.
 #
 # In the first case, no branch with the exact version exists, so we just grab
 # the version before that (in line 1).
@@ -96,9 +100,9 @@ esac
 #
 PVER=$({
 	git ls-remote --branches "$LINUX_STABLE_GIT" | sed -ne 's/[0-9a-f]\+\trefs\/heads\/mnt-v//p'
-	echo "$DEB_VERSION_UPSTREAM"
-} | sort --version-sort | grep --before-context=1 --fixed-strings "$DEB_VERSION_UPSTREAM" | tail -2 | head -1)
-# The major and the minor version of DEB_VERSION_UPSTREAM and PVER have to
+	echo "$DEB_VERSION_UPSTREAM_GITVER"
+} | sort --version-sort | grep --before-context=1 --fixed-strings "$DEB_VERSION_UPSTREAM_GITVER" | tail -2 | head -1)
+# The major and the minor version of DEB_VERSION_UPSTREAM_GITVER and PVER have to
 # match
 # Here we strip off the minor version and then compare
 if [ "$KVER" != "${PVER%.*}" ]; then
