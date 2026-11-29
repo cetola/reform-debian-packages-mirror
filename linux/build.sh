@@ -105,7 +105,8 @@ PVER=$({
 # The major and the minor version of DEB_VERSION_UPSTREAM_GITVER and PVER have to
 # match
 # Here we strip off the minor version and then compare
-if [ "$KVER" != "${PVER%.*}" ]; then
+# This must be able to deal with formats X.Y-rcZ as well as with X.Y.Z
+if [ "$KVER" != "$(echo "$PVER" | sed 's/^\([0-9]\+\.[0-9]\+\)[^0-9].*/\1/')" ]; then
 	echo "No patches for linux $KVER prepared yet. Latest version is $PVER" >&2
 	exit 1
 fi
