@@ -64,7 +64,7 @@ components="main non-free-firmware"
 	echo "deb-src $MIRROR $BASESUITE $components"
 	case $BASESUITE in
 	experimental | rc-buggy)
-		echo "deb-src $MIRROR unstable $components"
+		echo "deb-src $MIRROR testing $components"
 		;;
 	unstable | sid | testing) : ;;
 	*-backports)
