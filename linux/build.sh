@@ -63,6 +63,10 @@ DEB_VERSION="$(dpkg-parsechangelog --show-field Version --file linux/debian/chan
 DEB_VERSION_UPSTREAM="$(echo "$DEB_VERSION" | sed -e 's/-[^-]*$//')"
 KVER=$(echo "$DEB_VERSION" | sed 's/\([0-9]\+\.[0-9]\+\).*/\1/')
 
+# The upstream kernel version can contain the tilda which is an illegal git
+# branch name, so we replace it with a minus
+DEB_VERSION_UPSTREAM_GITVER=$(echo "$DEB_VERSION_UPSTREAM" | sed 's/~/-/g')
+
 # source.mnt.re is frequently DDoSed by crawlers, so we maintain a backup of
 # the same repository at salsa.debian.org and use it for Debian stable
 case $BASESUITE in
@@ -77,13 +81,13 @@ esac
 # We pipe the found branch names together with the version we are interested
 # in to grep and let it output one line before the match.
 #
-# If we get two lines: the two lines are the $DEB_VERSION_UPSTREAM inserted by
-# us and the branch with the version that sorts before that.
+# If we get two lines: the two lines are the $DEB_VERSION_UPSTREAM_GITVER
+# inserted by us and the branch with the version that sorts before that.
 #
 # If we get three lines: lines two and three will be equal to
-# $DEB_VERSION_UPSTREAM. One of them will be the $DEB_VERSION_UPSTREAM we
-# inserted the other will be an existing branch. The first line will be the
-# version that sorts before ours.
+# $DEB_VERSION_UPSTREAM_GITVER. One of them will be the
+# $DEB_VERSION_UPSTREAM_GITVER we inserted the other will be an existing
+# branch. The first line will be the version that sorts before ours.
 #
 # In the first case, no branch with the exact version exists, so we just grab
 # the version before that (in line 1).
@@ -96,12 +100,13 @@ esac
 #
 PVER=$({
 	git ls-remote --branches "$LINUX_STABLE_GIT" | sed -ne 's/[0-9a-f]\+\trefs\/heads\/mnt-v//p'
-	echo "$DEB_VERSION_UPSTREAM"
-} | sort --version-sort | grep --before-context=1 --fixed-strings "$DEB_VERSION_UPSTREAM" | tail -2 | head -1)
-# The major and the minor version of DEB_VERSION_UPSTREAM and PVER have to
+	echo "$DEB_VERSION_UPSTREAM_GITVER"
+} | sort --version-sort | grep --before-context=1 --fixed-strings "$DEB_VERSION_UPSTREAM_GITVER" | tail -2 | head -1)
+# The major and the minor version of DEB_VERSION_UPSTREAM_GITVER and PVER have to
 # match
 # Here we strip off the minor version and then compare
-if [ "$KVER" != "${PVER%.*}" ]; then
+# This must be able to deal with formats X.Y-rcZ as well as with X.Y.Z
+if [ "$KVER" != "$(echo "$PVER" | sed 's/^\([0-9]\+\.[0-9]\+\)[^0-9].*/\1/')" ]; then
 	echo "No patches for linux $KVER prepared yet. Latest version is $PVER" >&2
 	exit 1
 fi
@@ -543,13 +548,14 @@ fi
 
 # new toml config format since 6.7
 if dpkg --compare-versions "$KVER" ge "6.7"; then
-	flavour="arm64"
-	# in 6.8 we changed the flavourname from "arm64" to "mnt-reform-arm64"
-	if dpkg --compare-versions "$KVER" ge "6.8"; then
-		flavour="mnt-reform-arm64"
-	fi
-	mkdir -p linux/debian/config.local/arm64
-	cat <<END >>linux/debian/config.local/arm64/defines.toml
+	for arch in arm64 riscv64; do
+		flavour="$arch"
+		# in 6.8 we changed the flavourname from "$arch" to "mnt-reform-$arch"
+		if dpkg --compare-versions "$KVER" ge "6.8"; then
+			flavour="mnt-reform-$arch"
+		fi
+		mkdir -p "linux/debian/config.local/$arch"
+		cat <<END >>"linux/debian/config.local/$arch/defines.toml"
 [[flavour]]
 name = '$flavour'
 [flavour.defs]
@@ -570,6 +576,7 @@ name = '$flavour'
 [build]
 enable_signed = false
 END
+	done
 else
 	mkdir -p linux/debian/config.local/arm64/none
 	cat <<END >>linux/debian/config.local/defines
@@ -685,7 +692,9 @@ fi
 
 # add config *after* adding patches or otherwise kconfigeditor2 will throw
 # (nonfatal) warnings about config options that don't exist (yet)
-sed 's/#.*//' config >>linux/debian/config/arm64/config
+for arch in arm64 riscv64; do
+sed 's/#.*//' config >>"linux/debian/config/$arch/config"
+done
 # we don't care that ":" runs even when control-real succeeds
 # shellcheck disable=SC2015
 if dpkg --compare-versions "$KVER" ge "6.17"; then
@@ -701,14 +710,25 @@ if [ "$BUILD_ARCH" != "$HOST_ARCH" ]; then
 	DEB_BUILD_PROFILES="cross $DEB_BUILD_PROFILES"
 fi
 
-if [ "$HOST_ARCH" != "arm64" ]; then
-	DEB_BUILD_PROFILES="pkg.linux.nokernel pkg.linux.nometa $DEB_BUILD_PROFILES"
+# only build meta packages on arm64
+# only build kernel on arm64 and riscv64
+case "$HOST_ARCH" in
+arm64) : ;; # nothing to do
+riscv64) DEB_BUILD_PROFILES="pkg.linux.nometa $DEB_BUILD_PROFILES" ;;
+*) DEB_BUILD_PROFILES="pkg.linux.nokernel pkg.linux.nometa $DEB_BUILD_PROFILES" ;;
+esac
+
+set -- \
+	--chroot="$BASESUITE-$BUILD_ARCH" --arch-any --build="$BUILD_ARCH" --host="$HOST_ARCH" \
+	--verbose --clean-source --no-source-only-changes --no-run-lintian --no-run-autopkgtest
+
+if [ "$HOST_ARCH" = "arm64" ]; then
+	set -- "$@" --arch-all
+else
+	set -- "$@" --no-arch-all
 fi
 
-env --chdir=linux DEB_BUILD_PROFILES="$DEB_BUILD_PROFILES" \
-	sbuild --chroot="$BASESUITE-$BUILD_ARCH" --arch-any --build="$BUILD_ARCH" --host="$HOST_ARCH" \
-	"$([ "$HOST_ARCH" = "arm64" ] && echo --arch-all || echo --no-arch-all)" \
-	--verbose --clean-source --no-source-only-changes --no-run-lintian --no-run-autopkgtest
+env --chdir=linux DEB_BUILD_PROFILES="$DEB_BUILD_PROFILES" sbuild "$@"
 
 mv "./linux_$(dpkg-parsechangelog --show-field Version --file linux/debian/changelog)_$HOST_ARCH.changes" "./linux.changes"
 dcmd mv "./linux.changes" "$ROOTDIR/changes"

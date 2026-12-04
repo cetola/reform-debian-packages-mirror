@@ -2,13 +2,13 @@
 set -e
 patch -p1 << 'EOF'
 diff --git a/db/all.db b/db/all.db
-index 1bacc51..765fe45 100644
+index 05e2c34..f64f020 100644
 --- a/db/all.db
 +++ b/db/all.db
-@@ -1168,6 +1168,27 @@ DTB-Id: sun7i-a20-mk808c.dtb
+@@ -1238,6 +1238,34 @@ DTB-Id: sun7i-a20-mk808c.dtb
  U-Boot-Script-Name: bootscr.sunxi
  Required-Packages: u-boot-tools
-
+ 
 +Machine: MNT Pocket Reform with i.MX8MP Module
 +Kernel-Flavors: any
 +Boot-Script-Path: /boot/boot.scr
@@ -23,6 +23,13 @@ index 1bacc51..765fe45 100644
 +U-Boot-Script-Name: bootscr.uboot-generic
 +Required-Packages: u-boot-tools
 +
++Machine: MNT Pocket Reform with BPI-CM6 K1 Module
++Kernel-Flavors: any
++Boot-Script-Path: /boot/boot.scr
++DTB-Id: spacemit/k1-bananapi-cm6-mnt-pocket-reform.dtb
++U-Boot-Script-Name: bootscr.uboot-generic
++Required-Packages: u-boot-tools
++
 +Machine: MNT Pocket Reform with RCORE RK3588 Module
 +Kernel-Flavors: any
 +DTB-Id: rockchip/rk3588-mnt-pocket-reform.dtb
@@ -33,10 +40,10 @@ index 1bacc51..765fe45 100644
  Machine: MNT Reform 2
  Kernel-Flavors: any
  Boot-Script-Path: /boot/boot.scr
-@@ -1185,6 +1192,90 @@ Boot-Script-Path: /boot/boot.scr
+@@ -1269,6 +1297,90 @@ Boot-Script-Path: /boot/boot.scr
  U-Boot-Script-Name: bootscr.uboot-generic
  Required-Packages: u-boot-tools
-
+ 
 +Machine: MNT Reform 2 with BPI-CM4 Module
 +Kernel-Flavors: any
 +DTB-Id: amlogic/meson-g12b-bananapi-cm4-mnt-reform2.dtb
