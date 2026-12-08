@@ -8,17 +8,19 @@ Homepage: https://source.mnt.re/reform/reform-tools/
 Standards-Version: 4.7.0
 Build-Depends:
  debhelper-compat (= 13),
+ libglib2.0-bin <!nocheck>,
+Build-Depends-Indep:
  dh-sequence-dkms,
  help2man,
+ python3-psutil:native,
+ python3-usb1:native,
+Build-Depends-Arch:
  imagemagick,
  libevdev-dev,
- libglib2.0-bin <!nocheck>,
  libplymouth-dev,
  libudev-dev,
  libxkbcommon-dev,
  pkgconf,
- python3-psutil,
- python3-usb1,
 Vcs-Git: https://salsa.debian.org/reform-team/reform-tools.git
 Vcs-Browser: https://salsa.debian.org/reform-team/reform-tools
 Rules-Requires-Root: no
@@ -77,8 +79,9 @@ Description: MNT System Tools for MNT Reform and MNT Pocket Reform
  files for initramfs, flash-kernel, pulseaudio, alsa, u-boot-menu, udev and
  NetworkManager.
 
+# plymouth requires libevdev which is Architecture:linux-any
 Package: plymouth-theme-reform
-Architecture: any
+Architecture: linux-any
 Section: misc
 Depends:
  plymouth,
@@ -106,7 +109,6 @@ Depends:
  engrampa,
  espeak-ng,
  espeak-ng-data,
- evince,
  firefox,
  flatpak,
  fonts-font-awesome,
@@ -147,6 +149,7 @@ Depends:
  network-manager-applet,
  neverball,
  nfs-common,
+ papers,
  papirus-icon-theme,
  pasystray,
  pavucontrol,
@@ -222,6 +225,7 @@ Depends:
  gpm,
  hdparm,
  htop,
+ inetutils-telnet | telnet-client,
  iproute2,
  iptables,
  iputils-ping,
@@ -260,7 +264,6 @@ Depends:
  sudo,
  systemd,
  systemd-sysv,
- telnet,
  tmux,
  traceroute,
  u-boot-tools,
