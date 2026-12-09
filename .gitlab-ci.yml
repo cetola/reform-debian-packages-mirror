@@ -203,6 +203,7 @@ build_patched_amd64:
     fi
     for module in 'kernel/drivers/gpu/drm/imx\(/cdns\)\?/cdns_mhdp_imx.ko' \
                   'kernel/drivers/gpu/drm/bridge/cadence/cdns-mhdp8546.ko' \
+                  'kernel/drivers/gpu/drm/panel/panel-mnt-pocket-reform.ko' \
                   'kernel/drivers/net/mdio/mdio-mux-meson-g12a.ko'; do
       # since kernel 6.19, modules are in the linux-modules-* package
       found=0
