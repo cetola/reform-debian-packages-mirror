@@ -1,5 +1,23 @@
 #!/bin/sh
 set -exu
+
+patch -p1 << 'END'
+--- a/debian/rules
++++ b/debian/rules
+@@ -196,6 +196,8 @@
+ 	-Db_ndebug=true \
+ 	-Dbuild-tests=true \
+ 	-Dtools=drm-shim \
++	-Dmesa-clc=enabled \
++	-Dpoly=enabled \
+ 	$(confflags_DIRECT_RENDERING) \
+ 	$(confflags_GBM) \
+ 	$(confflags_GALLIUM) \
+END
+
+# skip the rest
+exit 0
+
 # patch by mojyack <mojyack@gmail.com>
 # https://community.mnt.re/t/poor-browser-performance/2042/30
 # https://github.com/mojyack/etc-portage/blob/d51196e958409a3a1020af5149ed9ca49664d267/patches/media-libs/mesa/panfrost-enable-blit.patch
