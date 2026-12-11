@@ -106,54 +106,42 @@ for p in patches/*; do
 		dch --local "+$VERSUFFIX$datesuffix+" "apply mnt reform patch"
 		dch --date="$(date --utc --date=@$SOURCE_DATE_EPOCH --rfc-email)" --force-distribution --distribution="$OURSUITE" --release ""
 		"$PATCHDIR/$p"
-		# cross build foreign arch:any packages
-		if [ "$BUILD_ARCH" != "$HOST_ARCH" ] && [ -n "$(env DEB_HOST_ARCH=$HOST_ARCH DEB_BUILD_PROFILES="cross nodoc $(echo $COMMON_BUILD_PROFILES | tr ',' ' ')" dh_listpackages -a)" ]; then
+
+		# build arch:all packages (if any) if this is a native build
+		if [ "$BUILD_ARCH" = "$HOST_ARCH" ] && [ -n "$(env DEB_BUILD_PROFILES="$(echo $COMMON_BUILD_PROFILES | tr ',' ' ')" dh_listpackages -i)" ]; then
 			rm -f ../*.changes
-			ret=0
 			sbuild --chroot $OUR_BASESUITE-$BUILD_ARCH \
 				--host="$HOST_ARCH" \
-				--no-arch-all --arch-any \
-				--profiles="cross,nodoc,$COMMON_BUILD_PROFILES" \
-				$COMMON_SBUILD_OPTS \
-				--extra-repository="$SRC_LIST_PATCHED" || ret=$?
-			if [ "$ret" -ne 0 ]; then
-				# cross building failed -- try building
-				# "natively" with qemu-user
-				sbuild --chroot $OUR_BASESUITE-$HOST_ARCH \
-					--build="$HOST_ARCH" --host="$HOST_ARCH" \
-					--no-arch-all --arch-any \
-					--profiles="$COMMON_BUILD_PROFILES" \
-					$COMMON_SBUILD_OPTS \
-					--extra-repository="$SRC_LIST_PATCHED"
-			fi
-			mv -v ../*.changes "../${p}_cross.changes"
-			reprepro include "$OURSUITE" "../${p}_cross.changes"
-			dcmd mv -v ../*.changes "$ROOTDIR/changes/"
-			mv -v ../*_$HOST_ARCH-*.build "$ROOTDIR/buildlogs"
-		fi
-		# if arm64 is *not* the host arch and if the package only builds
-		# arch:all packages, then nothing is to be done
-		if [ "$HOST_ARCH" != "arm64" ] && [ -z "$(env DEB_HOST_ARCH=$BUILD_ARCH DEB_BUILD_PROFILES="$(echo $COMMON_BUILD_PROFILES | tr ',' ' ')" dh_listpackages -a)" ]; then
-			continue
-		fi
-		# natively build arch:all packages and build-arch packages
-		# just building arch:all packages is not enough in case later
-		# packages need to install native arch versions of m-a:same
-		# packages and we need to prevent a version skew
-		if [ -n "$(env DEB_HOST_ARCH=$BUILD_ARCH DEB_BUILD_PROFILES="$(echo $COMMON_BUILD_PROFILES | tr ',' ' ')" dh_listpackages -i)" ] ||
-			[ -n "$(env DEB_HOST_ARCH=$BUILD_ARCH DEB_BUILD_PROFILES="$(echo $COMMON_BUILD_PROFILES | tr ',' ' ')" dh_listpackages -a)" ]; then
-			rm -f ../*.changes
-			sbuild --chroot $OUR_BASESUITE-$BUILD_ARCH \
-				--build="$BUILD_ARCH" --host="$BUILD_ARCH" \
-				"$([ "$HOST_ARCH" = "arm64" ] && echo --arch-all || echo --no-arch-all)" \
-				--arch-any \
+				--arch-all --no-arch-any \
 				--profiles="$COMMON_BUILD_PROFILES" \
 				$COMMON_SBUILD_OPTS \
 				--extra-repository="$SRC_LIST_PATCHED"
-			mv -v ../*.changes "../${p}_native.changes"
-			reprepro include "$OURSUITE" "../${p}_native.changes"
+			mv -v ../*.changes "../${p}_all.changes"
+			reprepro include "$OURSUITE" "../${p}_all.changes"
 			dcmd mv -v ../*.changes "$ROOTDIR/changes/"
-			mv -v ../*_$BUILD_ARCH-*.build "$ROOTDIR/buildlogs"
+			mv -v ../*_$HOST_ARCH-*.build "$ROOTDIR/buildlogs/${p}_all.build"
+		fi
+
+		# perform another (possibly cross) build if there are also arch-any
+		# packages
+		profiles="$COMMON_BUILD_PROFILES"
+		if [ "$BUILD_ARCH" != "$HOST_ARCH" ]; then
+			profiles="cross,nodoc,$profiles"
+		fi
+
+		if [ -n "$(env DEB_HOST_ARCH=$HOST_ARCH DEB_BUILD_PROFILES="$(echo $profiles | tr ',' ' ')" dh_listpackages -a)" ]; then
+			rm -f ../*.changes
+			sbuild --chroot $OUR_BASESUITE-$BUILD_ARCH \
+				--build="$BUILD_ARCH" \
+				--host="$HOST_ARCH" \
+				--no-arch-all --arch-any \
+				--profiles="$profiles" \
+				$COMMON_SBUILD_OPTS \
+				--extra-repository="$SRC_LIST_PATCHED"
+			mv -v ../*.changes "../${p}_any.changes"
+			reprepro include "$OURSUITE" "../${p}_any.changes"
+			dcmd mv -v ../*.changes "$ROOTDIR/changes/"
+			mv -v ../*_$HOST_ARCH-*.build "$ROOTDIR/buildlogs/${p}_any.build"
 		fi
 		cd ..
 	)

@@ -1,0 +1,25 @@
+From f282893bfa9bfaf3cf91280578da4483288a1970 Mon Sep 17 00:00:00 2001
+From: Johannes Schauer Marin Rodrigues <josch@mister-muffin.de>
+Date: Fri, 11 Dec 2026 09:52:39 +0100
+Subject: [PATCH] bin/reform-check: fix missing echo
+
+---
+ bin/reform-check | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/bin/reform-check b/bin/reform-check
+index 067e6a1..f38604e 100755
+--- a/bin/reform-check
++++ b/bin/reform-check
+@@ -342,7 +342,7 @@ case "$MODEL" in
+           BAT_PERC="$(dbus-send --print-reply=literal --system --dest=org.freedesktop.UPower /org/freedesktop/UPower/devices/battery_BAT0 org.freedesktop.DBus.Properties.Get string:org.freedesktop.UPower.Device string:Percentage | awk '{print $3}')"
+           case "$BAT_PERC" in
+             *[!0123456789]* | 0?* | "") echo "W: unable to read battery level" >&2 ;;
+-            *) "I: Battery percentage: $BAT_PERC" >&2 ;;
++            *) echo "I: Battery percentage: $BAT_PERC" >&2 ;;
+           esac
+         fi
+       else
+-- 
+2.55.0
+
