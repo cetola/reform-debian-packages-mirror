@@ -98,10 +98,12 @@ esac
 # In both cases we grab the second-to-last line which is what
 # "tail -2 | head -1" is doing.
 #
+# We have to use "linux-version sort" instead of "sort --version-sort" because
+# the latter would sort X.Y-rcZ as larger than X.Y
 PVER=$({
 	git ls-remote --branches "$LINUX_STABLE_GIT" | sed -ne 's/[0-9a-f]\+\trefs\/heads\/mnt-v//p'
 	echo "$DEB_VERSION_UPSTREAM_GITVER"
-} | sort --version-sort | grep --before-context=1 --fixed-strings "$DEB_VERSION_UPSTREAM_GITVER" | tail -2 | head -1)
+} | linux-version sort | grep --before-context=1 --fixed-strings "$DEB_VERSION_UPSTREAM_GITVER" | tail -2 | head -1)
 # The major and the minor version of DEB_VERSION_UPSTREAM_GITVER and PVER have to
 # match
 # Here we strip off the minor version and then compare
