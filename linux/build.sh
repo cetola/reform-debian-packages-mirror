@@ -100,8 +100,13 @@ esac
 #
 # We have to use "linux-version sort" instead of "sort --version-sort" because
 # the latter would sort X.Y-rcZ as larger than X.Y
+#
+# We use sed to only print versions matching either
+#  * X.Y
+#  * X.Y.Z
+#  * X.Y-rcZ
 PVER=$({
-	git ls-remote --branches "$LINUX_STABLE_GIT" | sed -ne 's/[0-9a-f]\+\trefs\/heads\/mnt-v//p'
+	git ls-remote --branches "$LINUX_STABLE_GIT" | sed -ne 's/^[0-9a-f]\+\trefs\/heads\/mnt-v\([0-9]\.[0-9]\+\(-rc[0-9]\|\.[0-9]\+\)\?\)$/\1/p;'
 	echo "$DEB_VERSION_UPSTREAM_GITVER"
 } | linux-version sort | grep --before-context=1 --fixed-strings "$DEB_VERSION_UPSTREAM_GITVER" | tail -2 | head -1)
 # The major and the minor version of DEB_VERSION_UPSTREAM_GITVER and PVER have to
