@@ -42,6 +42,44 @@ suite name like `experimental` in this example:
 
     sh -xc 'BASESUITE=experimental; . ./setup.sh; cd linux; . ./build.sh'
 
+## building linux with a custom patch
+
+The `linux/build.sh` script exists to patch the very complex Debian packaging
+of the Linux kernel. In most cases, when you just want to try out a small
+change, you don't need that script at all. Instead clone the kernel sources
+directly:
+
+    git clone https://source.mnt.re/reform/linux.git
+
+If you already know which kernel version you want to build, you could save a
+lot of bandwidth by just performing a shallow clone of the desired branch:
+
+    git clone --branch=mnt-v7.3.3 --single-branch --depth 120 https://source.mnt.re/reform/linux.git
+
+Make sure you have the build dependencies installed:
+
+    apt install gpg gpgv gcc gcc-aarch64-linux-gnu make bc rsync kmod cpio bison flex libelf-dev libssl-dev libdw-dev curl ca-certificates dpkg-dev build-essential debhelper python3
+
+If you are not building on arm64, make sure you have these environment
+variables exported:
+
+    export ARCH=arm64
+    export CROSS_COMPILE=aarch64-linux-gnu-
+
+For your initial `.config` you can either use the one that Debian used from
+(in our example) `/boot/config-7.3.3-mnt-reform-arm64` but that one will
+compile everything and the kitchen sink so you can try a more
+minimal one from https://source.mnt.re/reform/linux-ci/-/raw/main/config or
+by running `make localmodconfig` on the machine where the kernel is supposed
+to run.
+
+To build your custom kernel, run:
+
+    make KBUILD_IMAGE=arch/arm64/boot/Image bindeb-pkg -j$(nproc)
+
+The `KBUILD_IMAGE` is only needed for imx8mq. You can omit it if you are
+building for another machine.
+
 ## bisecting upstream linux
 
 Also refer to:
